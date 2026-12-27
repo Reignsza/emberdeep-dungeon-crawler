@@ -22,8 +22,8 @@ let AC=null;function audio(){if(!AC){try{AC=new(window.AudioContext||window.webk
 function tone(f,d=.12,type='sine',g=.05,slide=0){if(!AC)return;const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),AC.currentTime+d);v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
 const sfx={shoot:()=>tone(720,.09,'square',.025,-420),hit:()=>tone(180,.08,'sawtooth',.04,-80),hurt:()=>tone(120,.18,'sawtooth',.06,-50),loot:()=>{tone(880,.1,'sine',.05);setTimeout(()=>tone(1320,.14,'sine',.05),70)},die:()=>tone(300,.3,'triangle',.06,-240),stairs:()=>{[392,523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.05),i*90))},boom:()=>tone(70,.35,'sawtooth',.09,-30)};
 
-let state='title',floor=1,time=0,shake=0,msg='',msgT=0,slow=0;
-let grid=[],rooms=[],monsters=[],loots=[],shots=[],parts=[],floats=[],seen=[],vis=[];
+let state='title',floor=1,time=0,shake=0,msg='',msgT=0,slow=0,hitstop=0,combo=0,comboT=0,hurtFlash=0,novaRing=0;
+let grid=[],rooms=[],monsters=[],loots=[],shots=[],parts=[],floats=[],seen=[],vis=[],decor=[];
 let player=null,stairs=null,boss=null,kills=0,goldTotal=0;
 const MON=[
  {name:'Cinder Imp',hp:26,sp:1.55,dmg:7,r:15,col:'#ff7a3c',col2:'#ffd23c',xp:12,gold:6, ranged:false},
@@ -41,7 +41,7 @@ const ITEMS=[
  {kind:'key',name:'Brass Key',icon:'🗝️',col:'#f59e0b'},
  {kind:'gold',name:'Gold Hoard',icon:'🪙',col:'#fde047'}];
 
-function newPlayer(){return{x:0,y:0,r:16,hp:120,maxhp:120,mana:60,maxmana:60,lv:1,xp:0,xpNext:60,gold:0,potions:3,flasks:2,keys:0,dmg:14,armor:0,speed:3.15,fireCd:0,dashCd:0,dashT:0,invuln:0,face:1,walk:0,inv:[],weapon:'Ember Wand',cloak:'Traveler Garb'}}
+function newPlayer(){return{x:0,y:0,r:16,hp:120,maxhp:120,mana:60,maxmana:60,lv:1,xp:0,xpNext:60,gold:0,potions:3,flasks:2,keys:0,dmg:14,armor:0,speed:3.15,fireCd:0,dashCd:0,dashT:0,novaCd:0,invuln:0,face:1,walk:0,inv:[],weapon:'Ember Wand',cloak:'Traveler Garb'}}
 function genFloor(f){
  grid=Array.from({length:MH},()=>Array(MW).fill(1));rooms=[];monsters=[];loots=[];shots=[];parts=[];floats=[];
  seen=Array.from({length:MH},()=>Array(MW).fill(false));vis=Array.from({length:MH},()=>Array(MW).fill(false));
@@ -63,6 +63,10 @@ function genFloor(f){
  if(f>=3){const b={name:'MALACHAR, Keeper of Embers',hp:520,maxhp:520,sp:1.05,dmg:24,r:34,col:'#ef4444',col2:'#fecaca',xp:220,gold:180,ranged:true,x:end.cx*T+T/2,y:(end.cy-1)*T,cd:0,flash:0,wob:0,aggro:false,boss:true};monsters.push(b);boss=b;}
  for(let i=0;i<14;i++){const r=pick(rooms);const it=pick(ITEMS);loots.push({x:(r.x+1+rnd()*(r.w-2))*T,y:(r.y+1+rnd()*(r.h-2))*T,...it,bob:rnd()*9});}
  if(stairs.locked)loots.push({x:(rooms[1].cx)*T+T/2,y:rooms[1].cy*T+T/2,...ITEMS[6],bob:0});
+ decor=[];
+ for(let j=1;j<MH-1;j++)for(let i=1;i<MW-1;i++){if(grid[j][i]===1&&grid[j+1][i]===0&&tileHash(i*3,j*7)>.78)decor.push({kind:'torch',x:i*T+T/2,y:j*T+T-8,ph:tileHash(i,j)*9})}
+ for(const r of rooms){decor.push({kind:'rug',x:r.cx*T+T/2,y:r.cy*T+T/2,w:r.w*T*.44,h:r.h*T*.42,hue:floor});
+  for(let k=0;k<3;k++){const dx=(r.x+1+rnd()*(r.w-2))*T,dy=(r.y+1+rnd()*(r.h-2))*T;decor.push({kind:pick(['crystal','bones','rubble','mushroom']),x:dx,y:dy,ph:rnd()*9})}}
  msg=f===1?'Find the stairs. Beware the dark.':f===3?'Something vast stirs below…':'Floor '+f+' — deeper, darker, richer.';msgT=260;
 }
 function startGame(){seed=20261227+Date.now()%100000;player=newPlayer();floor=1;kills=0;goldTotal=0;genFloor(1);state='play'}
@@ -80,6 +84,7 @@ function handleKey(k){
  if(k==='q'&&player.potions>0&&player.hp<player.maxhp){player.potions--;player.hp=Math.min(player.maxhp,player.hp+55);floatText(player.x,player.y-34,'+55 HP','#fb7185');sfx.loot()}
  if(k==='e'&&player.flasks>0){player.flasks--;player.mana=player.maxmana;floatText(player.x,player.y-34,'Mana restored','#93c5fd');sfx.loot()}
  if(k==='f')tryStairs();
+ if(k==='r')emberNova();
 }
 function tryStairs(){if(dist(player,stairs)>52)return;
  if(stairs.locked&&player.keys<1){msg='The stair gate is locked. Find a Brass Key 🗝️';msgT=200;return}
@@ -87,18 +92,23 @@ function tryStairs(){if(dist(player,stairs)>52)return;
  if(floor>=3&&boss&&boss.hp>0){msg='Malachar bars the way! Defeat the Keeper first.';msgT=220;return}
  if(floor>=3){state='win';sfx.stairs();return}
  floor++;genFloor(floor);sfx.stairs();burst(player.x,player.y,'#a78bfa',40,4);}
+function emberNova(){if(!player||player.novaCd>0||player.mana<18)return;player.novaCd=300;player.mana-=18;novaRing=1;shake=Math.max(shake,9);sfx.boom();burst(player.x,player.y,'#fb923c',46,5.2);burst(player.x,player.y,'#fde047',26,3.4);
+ for(const mo of monsters){if(mo.hp>0&&dist(mo,player)<205&&los(player,mo)){const a=Math.atan2(mo.y-player.y,mo.x-player.x);moveEnt(mo,Math.cos(a)*34,Math.sin(a)*34);damageMonster(mo,player.dmg*1.7)}}
+ floatText(player.x,player.y-52,'EMBER NOVA!','#fb923c')}
 function shoot(tx,ty){if(player.fireCd>0||player.mana<4)return;player.fireCd=11;player.mana-=4;
- const a=Math.atan2(ty-player.y,tx-player.x);shots.push({x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,vx:Math.cos(a)*9.5,vy:Math.sin(a)*9.5,r:6,dmg:player.dmg,friendly:true,col:'#ffb347',life:70});sfx.shoot()}
+ const a=Math.atan2(ty-player.y,tx-player.x);shots.push({x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,vx:Math.cos(a)*9.5,vy:Math.sin(a)*9.5,r:6,dmg:player.dmg,friendly:true,col:'#ffb347',life:70,trail:[]});burst(player.x+Math.cos(a)*30,player.y+Math.sin(a)*30,'#fdba74',5,1.8);sfx.shoot()}
 function update(){
- time++;if(msgT>0)msgT--;if(shake>0)shake*=.86;
+ time++;if(msgT>0)msgT--;if(shake>0)shake*=.86;if(hurtFlash>0)hurtFlash-=.04;if(novaRing>0&&novaRing<26)novaRing+=1.7;else novaRing=0;
+ if(hitstop>0){hitstop--;for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.life--}parts=parts.filter(p=>p.life>0);return}
  if(state!=='play')return;
+ if(comboT>0){comboT--;if(comboT===0)combo=0}
  let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
  let dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
  const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
  if((keys['shift']||keys[' '])&&player.dashCd<=0&&(dx||dy)){player.dashT=10;player.dashCd=95;player.invuln=Math.max(player.invuln,12);burst(player.x,player.y,'#67e8f9',16,2.5);tone(500,.15,'sine',.04,500)}
  const sp=player.speed*(player.dashT>0?3.1:1);
  moveEnt(player,dx*sp,dy*sp);if(dx||dy){player.walk+=.28;if(dx)player.face=Math.sign(dx)}
- player.fireCd--;player.dashCd--;player.dashT--;player.invuln--;
+ player.fireCd--;player.dashCd--;player.dashT--;player.novaCd--;player.invuln--;
  player.mana=Math.min(player.maxmana,player.mana+.14);
  const camX=clamp(player.x-W/2,0,MW*T-W),camY=clamp(player.y-H/2,0,MH*T-H);
  if(mouse.down)shoot(mouse.x+camX,mouse.y+camY);
@@ -112,12 +122,21 @@ function update(){
   if(d>want+8)moveEnt(mo,Math.cos(a)*mo.sp,Math.sin(a)*mo.sp);
   else if(mo.ranged&&d<150)moveEnt(mo,-Math.cos(a)*mo.sp*.7,-Math.sin(a)*mo.sp*.7);
   if(mo.ranged&&mo.cd<=0&&d<430&&los(mo,player)){mo.cd=mo.boss?52:105;const n=mo.boss?5:1;
-   for(let s=0;s<n;s++){const aa=a+(s-(n-1)/2)*.16;shots.push({x:mo.x,y:mo.y,vx:Math.cos(aa)*5.2,vy:Math.sin(aa)*5.2,r:7,dmg:mo.dmg,friendly:false,col:mo.boss?'#f87171':'#a3e635',life:110})}tone(240,.12,'square',.02,-100)}
+   for(let s=0;s<n;s++){const aa=a+(s-(n-1)/2)*.16;shots.push({x:mo.x,y:mo.y,vx:Math.cos(aa)*5.2,vy:Math.sin(aa)*5.2,r:7,dmg:mo.dmg,friendly:false,col:mo.boss?'#f87171':'#a3e635',life:110,trail:[]})}tone(240,.12,'square',.02,-100)}
   if(!mo.ranged&&d<mo.r+player.r+6&&mo.cd<=0){mo.cd=48;hurtPlayer(mo.dmg,mo.name)}
-  if(mo.boss&&mo.cd%170===0&&d<300){burst(mo.x,mo.y,'#ef4444',26,4);sfx.boom();shake=Math.max(shake,7)}}
+  if(mo.boss&&mo.cd%170===0&&d<300){burst(mo.x,mo.y,'#ef4444',26,4);sfx.boom();shake=Math.max(shake,7)}
+  if(mo.boss){mo.spec=(mo.spec||240)-1;const enr=mo.hp<mo.maxhp*.5;
+   if(enr&&!mo.enraged){mo.enraged=true;mo.sp=1.45;msg='MALACHAR ENRAGES! His embers burn white-hot!';msgT=260;shake=13;burst(mo.x,mo.y,'#fff7ed',70,6);sfx.boom()}
+   if(mo.spec===55)mo.telegraph=55;
+   if(mo.telegraph>0)mo.telegraph--;
+   if(mo.spec<=0){mo.spec=enr?190:260;const kind=(mo.cycle=(mo.cycle||0)+1)%3;
+    if(kind===1){const n=enr?18:14;for(let q=0;q<n;q++){const aa=q/n*6.283+time*.01;shots.push({x:mo.x,y:mo.y,vx:Math.cos(aa)*4.4,vy:Math.sin(aa)*4.4,r:7,dmg:16,friendly:false,col:'#f87171',life:120,trail:[]})}sfx.boom();shake=Math.max(shake,8)}
+    else if(kind===2){for(let q=0;q<3;q++){const b=MON[0];monsters.push({...b,x:mo.x+(q-1)*64,y:mo.y+56,maxhp:b.hp*1.5,hp:b.hp*1.5,dmg:11,cd:40,flash:0,wob:q*3,aggro:true,boss:false})}floatText(mo.x,mo.y-64,'RISE, MY IMPS!','#fca5a5');burst(mo.x,mo.y,'#ff7a3c',36,4)}
+    else{mo.charge=26;mo.chargeA=a;floatText(mo.x,mo.y-64,'MALACHAR CHARGES!','#fecaca');tone(90,.4,'sawtooth',.08,160)}}}
+   if(mo.charge>0){mo.charge--;moveEnt(mo,Math.cos(mo.chargeA)*6.4,Math.sin(mo.chargeA)*6.4);burst(mo.x,mo.y,'#ef4444',3,2);if(d<mo.r+player.r+8)hurtPlayer(26,'Malachar')}}
  // shots
- for(const s of shots){s.x+=s.vx;s.y+=s.vy;s.life--;if(solid(s.x,s.y)){s.life=0;burst(s.x,s.y,s.col,5,1.6)}
-  if(s.friendly){for(const mo of monsters){if(mo.hp>0&&Math.hypot(s.x-mo.x,s.y-mo.y)<s.r+mo.r){s.life=0;damageMonster(mo,s.dmg);break}}}
+ for(const s of shots){s.trail=s.trail||[];s.trail.unshift({x:s.x,y:s.y});if(s.trail.length>9)s.trail.pop();s.x+=s.vx;s.y+=s.vy;s.life--;if(solid(s.x,s.y)){s.life=0;burst(s.x,s.y,s.col,5,1.6)}
+  if(s.friendly){for(const mo of monsters){if(mo.hp>0&&Math.hypot(s.x-mo.x,s.y-mo.y)<s.r+mo.r){s.life=0;damageMonster(mo,s.dmg,s);break}}}
   else if(Math.hypot(s.x-player.x,s.y-player.y)<s.r+player.r){s.life=0;hurtPlayer(s.dmg,'a hex bolt')}}
  shots=shots.filter(s=>s.life>0);
  // loot
@@ -127,10 +146,11 @@ function update(){
  for(const f of floats){f.y-=.65;f.life--}floats=floats.filter(f=>f.life>0);
  if(dist(player,stairs)<54&&msgT<=0){msg=stairs.locked?'Locked stair gate — press F (needs 🗝️)':'Press F to descend';msgT=40}
 }
-function hurtPlayer(dmg,src){if(player.invuln>0||state!=='play')return;dmg=Math.max(1,dmg-player.armor);player.hp-=dmg;player.invuln=26;shake=Math.max(shake,6);floatText(player.x,player.y-36,'-'+dmg,'#f87171');burst(player.x,player.y,'#ef4444',12,3);sfx.hurt();
+function hurtPlayer(dmg,src){if(player.invuln>0||state!=='play')return;hurtFlash=1;combo=0;comboT=0;dmg=Math.max(1,dmg-player.armor);player.hp-=dmg;player.invuln=26;shake=Math.max(shake,6);floatText(player.x,player.y-36,'-'+dmg,'#f87171');burst(player.x,player.y,'#ef4444',12,3);sfx.hurt();
  if(player.hp<=0){player.hp=0;state='dead';sfx.die();burst(player.x,player.y,'#f8fafc',60,5)}}
-function damageMonster(mo,dmg){const crit=rnd()<.16;if(crit)dmg*=1.9;mo.hp-=dmg;mo.flash=6;mo.aggro=true;floatText(mo.x,mo.y-mo.r-8,Math.round(dmg)+(crit?' CRIT!':''),crit?'#fde047':'#fff');burst(mo.x,mo.y,mo.col,9,2.6);sfx.hit();
- if(mo.hp<=0){kills++;burst(mo.x,mo.y,mo.col,mo.boss?90:26,mo.boss?6:3.6);floatText(mo.x,mo.y-30,'+'+mo.xp+' XP','#a5b4fc');gainXp(mo.xp);sfx.die();shake=Math.max(shake,mo.boss?14:3);
+function damageMonster(mo,dmg,src){const crit=rnd()<.16;if(crit)dmg*=1.9;mo.hp-=dmg;combo++;comboT=170;
+ if(src&&!mo.boss)moveEnt(mo,src.vx*1.15,src.vy*1.15);if(crit)hitstop=Math.max(hitstop,3);mo.flash=6;mo.aggro=true;floatText(mo.x,mo.y-mo.r-8,Math.round(dmg)+(crit?' CRIT!':''),crit?'#fde047':'#fff');burst(mo.x,mo.y,mo.col,9,2.6);sfx.hit();
+ if(mo.hp<=0){kills++;hitstop=Math.max(hitstop,mo.boss?10:4);if(combo>=8)floatText(player.x,player.y-64,combo+' HIT COMBO!','#fde047');burst(mo.x,mo.y,mo.col,mo.boss?90:26,mo.boss?6:3.6);floatText(mo.x,mo.y-30,'+'+mo.xp+' XP','#a5b4fc');gainXp(mo.xp);sfx.die();shake=Math.max(shake,mo.boss?14:3);
   const g=ri(Math.floor(mo.gold*.6),mo.gold+6);loots.push({x:mo.x,y:mo.y,...ITEMS[7],amt:g,bob:0});
   if(rnd()<.3)loots.push({x:mo.x+22,y:mo.y+10,...pick(ITEMS.slice(0,6)),bob:2});
   if(mo.boss){msg='MALACHAR FALLS! The stairs are yours — press F.';msgT=420;sfx.stairs()}}}
@@ -158,15 +178,19 @@ function draw(){
  ctx.fillStyle='#050409';ctx.fillRect(0,0,W,H);
  const i0=Math.max(0,Math.floor(camX/T)),i1=Math.min(MW-1,Math.ceil((camX+W)/T));
  const j0=Math.max(0,Math.floor(camY/T)),j1=Math.min(MH-1,Math.ceil((camY+H)/T));
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!seen[j][i])continue;const x=i*T-camX,y=j*T-camY,h=tileHash(i,j),dim=vis[j][i]?1:.62;
-  if(grid[j][i]===1){const g=ctx.createLinearGradient(x,y,x,y+T);g.addColorStop(0,`rgba(${58+h*22},${48+h*16},${92+h*26},${dim})`);g.addColorStop(1,`rgba(24,19,44,${dim})`);ctx.fillStyle=g;ctx.fillRect(x,y,T,T);
+ const PAL=[null,{w:[64,52,104],f:[58,48,92],acc:'251,191,36'},{w:[38,74,84],f:[34,62,72],acc:'45,212,191'},{w:[92,40,52],f:[72,36,50],acc:'248,113,113'}][floor]||{w:[64,52,104],f:[58,48,92],acc:'251,191,36'};
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!seen[j][i])continue;const x=i*T-camX,y=j*T-camY,h=tileHash(i,j),dim=vis[j][i]?1:.6;
+  if(grid[j][i]===1){const g=ctx.createLinearGradient(x,y,x,y+T);g.addColorStop(0,`rgba(${PAL.w[0]+h*24},${PAL.w[1]+h*18},${PAL.w[2]+h*28},${dim})`);g.addColorStop(1,`rgba(20,16,38,${dim})`);ctx.fillStyle=g;ctx.fillRect(x,y,T,T);
    ctx.strokeStyle=`rgba(10,8,20,${dim})`;ctx.strokeRect(x+.5,y+.5,T-1,T-1);
    if(h>.72){ctx.fillStyle=`rgba(167,139,250,${.25*dim})`;ctx.fillRect(x+6+h*20,y+8,3,3)}
    if(j+1<MH&&grid[j+1][i]===0){ctx.fillStyle=`rgba(255,170,80,${.16*dim})`;ctx.fillRect(x,y+T-4,T,4)}}
-  else{ctx.fillStyle=`rgba(${52+h*18},${44+h*14},${82+h*20},${dim})`;ctx.fillRect(x,y,T,T);
+  else{ctx.fillStyle=`rgba(${PAL.f[0]+h*20},${PAL.f[1]+h*16},${PAL.f[2]+h*22},${dim})`;ctx.fillRect(x,y,T,T);
+   if((i+j)%2===0){ctx.fillStyle=`rgba(255,255,255,${.045*dim})`;ctx.fillRect(x,y,T,T)}
+   ctx.fillStyle=`rgba(255,255,255,${.07*dim})`;ctx.fillRect(x,y,T,2);
    ctx.strokeStyle=`rgba(12,10,24,${.7*dim})`;ctx.strokeRect(x+.5,y+.5,T-1,T-1);
    if(h>.86){ctx.fillStyle=`rgba(251,191,36,${.5*dim})`;ctx.beginPath();ctx.arc(x+10+h*22,y+12+h*18,2,0,7);ctx.fill()}
    if(h<.06){ctx.strokeStyle=`rgba(0,0,0,${.5*dim})`;ctx.beginPath();ctx.moveTo(x+6,y+30);ctx.lineTo(x+20,y+16);ctx.lineTo(x+34,y+26);ctx.stroke()}}}
+ drawDecor(camX,camY);
  // stairs
  drawStairs(camX,camY);
  // loot
@@ -178,12 +202,17 @@ function draw(){
  const ents=[...monsters.filter(m=>m.hp>0).map(m=>({y:m.y,f:()=>drawMonster(m,camX,camY)})),{y:player.y,f:()=>drawPlayer(camX,camY)}].sort((a,b)=>a.y-b.y);
  ents.forEach(e=>e.f());
  // shots
- for(const s of shots){const x=s.x-camX,y=s.y-camY;const g=ctx.createRadialGradient(x,y,1,x,y,18);g.addColorStop(0,'#fff');g.addColorStop(.35,s.col);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.fill()}
+ for(const s of shots){const x=s.x-camX,y=s.y-camY;
+  if(s.trail)s.trail.forEach((t,q)=>{ctx.globalAlpha=.34*(1-q/9);ctx.fillStyle=s.col;ctx.beginPath();ctx.arc(t.x-camX,t.y-camY,Math.max(1.4,6-q*.55),0,7);ctx.fill()});ctx.globalAlpha=1;const g=ctx.createRadialGradient(x,y,1,x,y,18);g.addColorStop(0,'#fff');g.addColorStop(.35,s.col);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.fill()}
  for(const p of parts){ctx.globalAlpha=clamp(p.life/40,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x-camX,p.y-camY,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
  // torch light + vignette
  let g=ctx.createRadialGradient(player.x-camX,player.y-camY,60,player.x-camX,player.y-camY,520);
  g.addColorStop(0,'rgba(255,180,90,.10)');g.addColorStop(.55,'rgba(0,0,0,.12)');g.addColorStop(1,'rgba(2,1,8,.52)');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ if(novaRing>0){ctx.strokeStyle=`rgba(251,146,60,${clamp(1-novaRing/26,0,1)})`;ctx.lineWidth=7;ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,novaRing*8.4,0,7);ctx.stroke();
+  ctx.strokeStyle=`rgba(253,224,71,${clamp(.8-novaRing/30,0,1)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,novaRing*6.4,0,7);ctx.stroke()}
+ if(hurtFlash>0){ctx.fillStyle=`rgba(220,38,38,${hurtFlash*.2})`;ctx.fillRect(0,0,W,H)}
+ if(player.hp<player.maxhp*.3&&state==='play'){const pu=.16+.1*Math.sin(time*.16);const lg=ctx.createRadialGradient(W/2,H/2,H*.32,W/2,H/2,H*.78);lg.addColorStop(0,'transparent');lg.addColorStop(1,`rgba(190,10,30,${pu})`);ctx.fillStyle=lg;ctx.fillRect(0,0,W,H)}
  for(const f of floats){ctx.globalAlpha=clamp(f.life/50,0,1);ctx.font='bold 17px Georgia';ctx.textAlign='center';ctx.strokeStyle='#000';ctx.lineWidth=4;ctx.strokeText(f.txt,f.x-camX,f.y-camY);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x-camX,f.y-camY)}ctx.globalAlpha=1;
  drawHUD();
  if(state==='title')drawTitle();
@@ -192,6 +221,19 @@ function draw(){
  if(state==='win')overlay('🏆 EMBERDEEP CONQUERED','You slew Malachar and claimed the hoard!\nGold '+goldTotal+' · Kills '+kills+' · Level '+player.lv+'\nPress Enter to play again');
  ctx.restore();
 }
+function drawDecor(camX,camY){
+ for(const d of decor){const x=d.x-camX,y=d.y-camY;if(x<-260||y<-200||x>W+260||y>H+200)continue;
+  const ti=clamp(Math.floor(d.x/T),0,MW-1),tj=clamp(Math.floor(d.y/T),0,MH-1);if(!seen[tj][ti])continue;const dim=vis[tj][ti]?1:.55;ctx.globalAlpha=dim;
+  if(d.kind==='rug'){ctx.fillStyle=floor===3?'rgba(127,29,29,.34)':floor===2?'rgba(19,78,74,.36)':'rgba(76,29,149,.34)';rr(x-d.w/2,y-d.h/2,d.w,d.h,14);ctx.fill();
+   ctx.strokeStyle='rgba(251,191,36,.55)';ctx.lineWidth=3;rr(x-d.w/2+8,y-d.h/2+8,d.w-16,d.h-16,10);ctx.stroke();
+   ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1.5;rr(x-d.w/2+20,y-d.h/2+20,d.w-40,d.h-40,8);ctx.stroke()}
+  else if(d.kind==='torch'){const fl=1+Math.sin(time*.35+d.ph)*.22;const g=ctx.createRadialGradient(x,y-12,2,x,y-12,86*fl);g.addColorStop(0,'rgba(255,190,90,.5)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-12,86*fl,0,7);ctx.fill();
+   ctx.fillStyle='#78350f';ctx.fillRect(x-3,y-8,6,18);ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.ellipse(x,y-16,7*fl,12*fl,0,0,7);ctx.fill();ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.ellipse(x,y-14,3.4,6.5*fl,0,0,7);ctx.fill()}
+  else if(d.kind==='crystal'){const cols=['#a78bfa','#22d3ee','#f472b6'];for(let q=0;q<3;q++){ctx.fillStyle=cols[(q+floor)%3];ctx.globalAlpha=dim*.9;ctx.beginPath();const bx=x+(q-1)*9,bh=20+((q*7+d.ph*3)%14);ctx.moveTo(bx-6,y+8);ctx.lineTo(bx,y+8-bh);ctx.lineTo(bx+6,y+8);ctx.fill()}ctx.globalAlpha=dim}
+  else if(d.kind==='mushroom'){ctx.fillStyle='#e7e5e4';ctx.fillRect(x-2.5,y-2,5,10);ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(x,y-2,10,Math.PI,0);ctx.fill();ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(x-4,y-7,2,0,7);ctx.arc(x+3.5,y-9,1.6,0,7);ctx.fill()}
+  else if(d.kind==='bones'){ctx.strokeStyle='rgba(231,229,228,.85)';ctx.lineWidth=3.4;ctx.beginPath();ctx.moveTo(x-11,y+5);ctx.lineTo(x+11,y-5);ctx.moveTo(x-11,y-5);ctx.lineTo(x+11,y+5);ctx.stroke();ctx.fillStyle='#e7e5e4';ctx.beginPath();ctx.arc(x,y-9,6,0,7);ctx.fill();ctx.fillStyle='#1c1917';ctx.beginPath();ctx.arc(x-2.4,y-10,1.7,0,7);ctx.arc(x+2.4,y-10,1.7,0,7);ctx.fill()}
+  else{ctx.fillStyle='rgba(148,163,184,.7)';for(let q=0;q<4;q++){ctx.beginPath();ctx.arc(x-12+q*8,y+4-(q%2)*5,4.5-(q%3),0,7);ctx.fill()}}
+  ctx.globalAlpha=1}}
 function drawStairs(camX,camY){const x=stairs.x-camX,y=stairs.y-camY;if(x<-80||y<-80||x>W+80||y>H+80)return;
  const g=ctx.createRadialGradient(x,y,4,x,y,64);g.addColorStop(0,'rgba(167,139,250,.75)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,64,0,7);ctx.fill();
  for(let s=0;s<5;s++){ctx.fillStyle=`rgb(${120-s*16},${95-s*12},${190-s*24})`;ctx.fillRect(x-26+s*3,y-20+s*10,52-s*6,9)}
@@ -229,6 +271,8 @@ function drawMonster(m,camX,camY){const x=m.x-camX,y=m.y-camY+Math.sin(m.wob)*2;
   ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(x+s*m.r*.36+Math.cos(look)*2.4,y-m.r*.18+Math.sin(look)*2.4,m.r*.1,0,7);ctx.fill();ctx.fillStyle='#fff'}
  // fangs
  ctx.fillStyle='#fff';for(const s of[-.35,0,.35]){ctx.beginPath();ctx.moveTo(x+s*m.r-3,y+m.r*.38);ctx.lineTo(x+s*m.r+3,y+m.r*.38);ctx.lineTo(x+s*m.r,y+m.r*.72);ctx.fill()}
+ if(m.boss&&m.telegraph>0){ctx.strokeStyle=`rgba(248,113,113,${.35+.45*Math.abs(Math.sin(time*.3))})`;ctx.lineWidth=3.5;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(x,y,86+(55-m.telegraph)*2.6,0,7);ctx.stroke();ctx.setLineDash([])}
+ if(m.boss&&m.enraged){const eg=ctx.createRadialGradient(x,y,8,x,y,m.r*2.5);eg.addColorStop(0,'rgba(255,240,220,.4)');eg.addColorStop(1,'transparent');ctx.fillStyle=eg;ctx.beginPath();ctx.arc(x,y,m.r*2.5,0,7);ctx.fill()}
  if(m.boss){ctx.font='30px serif';ctx.textAlign='center';ctx.fillText('👑',x,y-m.r-16)}
  if(m.hp<m.maxhp){bar(x-m.r,y-m.r-17,m.r*2,7,m.hp/m.maxhp,'#dc2626','#f97316','')}
  if(dist(m,player)<150||m.boss){ctx.font='bold 12px Georgia';ctx.textAlign='center';ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeText(m.name,x,y-m.r-24);ctx.fillStyle='#fecaca';ctx.fillText(m.name,x,y-m.r-24)}}
@@ -252,8 +296,13 @@ function drawHUD(){
  panel(W-352,H-118,334,100);ctx.textAlign='left';ctx.fillStyle='#fde68a';ctx.font='bold 15px Georgia';ctx.fillText('⌨️ CONTROLS',W-336,H-92);
  ctx.fillStyle='#e5e7eb';ctx.font='14px Georgia';
  ctx.fillText('WASD move · Mouse aim · Click cast',W-336,H-66);
- ctx.fillText('Shift/Space dash · F stairs · P pause',W-336,H-42);
+ ctx.fillText('Shift dash · R Ember Nova · F stairs · P pause',W-336,H-42);
  ctx.fillStyle='#a5b4fc';ctx.fillText('Slay Malachar on floor 3!',W-336,H-20);
+ if(combo>=3){ctx.textAlign='center';ctx.font='bold '+(30+Math.min(16,combo))+'px Georgia';ctx.strokeStyle='#000';ctx.lineWidth=5;ctx.strokeText(combo+' HIT COMBO',W/2,168);ctx.fillStyle='#fde047';ctx.fillText(combo+' HIT COMBO',W/2,168)}
+ // ability pips
+ const pip=(x,label,frac,col)=>{panel(x,H-168,136,40);ctx.textAlign='left';ctx.font='bold 12px Georgia';ctx.fillStyle=frac>=1?col:'#9ca3af';ctx.fillText(label,x+12,H-144);bar(x+12,H-140,94,7,frac,col,col,'')};
+ pip(18,'💨 DASH '+(player.dashCd<=0?'READY':''),1-clamp(player.dashCd/95,0,1),'#67e8f9');
+ pip(164,'🔥 NOVA (R) '+(player.novaCd<=0?'READY':''),1-clamp(player.novaCd/300,0,1),'#fb923c');
  drawMinimap();
  if(boss&&boss.hp>0&&boss.aggro){panel(W/2-280,16,560,54);ctx.fillStyle='#fecaca';ctx.font='bold 16px Georgia';ctx.textAlign='center';ctx.fillText('👑 '+boss.name,W/2,38);bar(W/2-260,46,520,15,boss.hp/boss.maxhp,'#991b1b','#ef4444',Math.ceil(boss.hp)+' / '+boss.maxhp)}
  if(msgT>0){ctx.globalAlpha=clamp(msgT/50,0,1);panel(W/2-330,86,660,44);ctx.fillStyle='#fef3c7';ctx.font='bold 19px Georgia';ctx.textAlign='center';ctx.fillText(msg,W/2,114);ctx.globalAlpha=1}
@@ -269,28 +318,64 @@ function overlay(t,sub){ctx.fillStyle='rgba(4,2,12,.72)';ctx.fillRect(0,0,W,H);p
  ctx.fillStyle='#fde68a';ctx.font='bold 46px Georgia';ctx.textAlign='center';ctx.fillText(t,W/2,H/2-52);
  ctx.fillStyle='#e5e7eb';ctx.font='21px Georgia';sub.split('\n').forEach((s,i)=>ctx.fillText(s,W/2,H/2+6+i*34))}
 function drawTitle(){
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#150d2e');g.addColorStop(.6,'#241040');g.addColorStop(1,'#07060d');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- for(let i=0;i<130;i++){const x=(i*197)%W,y=(i*131)%H;ctx.fillStyle=`rgba(255,${170+(i%70)},90,${.25+.5*Math.abs(Math.sin(time*.03+i))})`;ctx.beginPath();ctx.arc(x,y,1.6+(i%3),0,7);ctx.fill()}
- ctx.textAlign='center';ctx.font='92px serif';ctx.fillText('🏰',W/2,205);
- ctx.font='bold 92px Georgia';ctx.fillStyle='#fbbf24';ctx.shadowColor='#f97316';ctx.shadowBlur=34;ctx.fillText('EMBERDEEP',W/2,322);ctx.shadowBlur=0;
- ctx.font='italic 27px Georgia';ctx.fillStyle='#ddd6fe';ctx.fillText('Descend three floors. Loot the dark. Slay Malachar, Keeper of Embers.',W/2,372);
- panel(W/2-360,412,720,178);ctx.fillStyle='#f3f4f6';ctx.font='21px Georgia';
- ['🕹️  WASD / arrows — move        🖱️  Mouse + click — cast ember bolts','💨  Shift / Space — dash          🧪  Q — heal        🔮  E — restore mana','🗝️  Locked gates need brass keys   🌀  F — take the stairs down'].forEach((s,i)=>ctx.fillText(s,W/2,462+i*44));
- const pulse=.72+.28*Math.sin(time*.09);ctx.globalAlpha=pulse;ctx.font='bold 34px Georgia';ctx.fillStyle='#fde047';ctx.fillText('Press ENTER to delve',W/2,682);ctx.globalAlpha=1;
- ctx.font='16px Georgia';ctx.fillStyle='#a5b4fc';ctx.fillText('An original tiny dungeon crawler · procedural floors · loot, relics, minimap & a boss',W/2,730);
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1b0f3a');g.addColorStop(.55,'#2b1150');g.addColorStop(1,'#07060d');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // moon + stars
+ const mg=ctx.createRadialGradient(1052,128,10,1052,128,190);mg.addColorStop(0,'rgba(254,243,199,.95)');mg.addColorStop(.28,'rgba(253,224,171,.5)');mg.addColorStop(1,'transparent');ctx.fillStyle=mg;ctx.beginPath();ctx.arc(1052,128,190,0,7);ctx.fill();
+ ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.arc(1052,128,52,0,7);ctx.fill();ctx.fillStyle='rgba(217,180,120,.55)';ctx.beginPath();ctx.arc(1032,112,10,0,7);ctx.arc(1068,146,7,0,7);ctx.fill();
+ for(let i=0;i<170;i++){const x=(i*197+((i*i)%89))%W,y=(i*131)%470;ctx.fillStyle=`rgba(255,${190+(i%60)},140,${.2+.6*Math.abs(Math.sin(time*.025+i*1.7))})`;ctx.beginPath();ctx.arc(x,y,i%7===0?2.3:1.3,0,7);ctx.fill()}
+ // castle silhouette with lit windows
+ ctx.fillStyle='#0d0820';
+ const tower=(x,w,h)=>{ctx.fillRect(x,560-h,w,h);for(let q=0;q<4;q++)ctx.fillRect(x+q*(w/4),560-h-16,w/7,18);ctx.beginPath();ctx.moveTo(x-8,560-h-14);ctx.lineTo(x+w/2,560-h-78);ctx.lineTo(x+w+8,560-h-14);ctx.fill()};
+ tower(70,120,300);tower(1090,120,330);tower(560,160,210);ctx.fillRect(150,470,980,90);
+ ctx.fillStyle='#fbbf24';
+ for(let i=0;i<46;i++){const x=92+(i*173)%1100,y=300+(i*97)%235;if(Math.abs(Math.sin(time*.02+i*2.3))>.25)ctx.fillRect(x,y,7,11)}
+ // gate glow
+ const gg=ctx.createRadialGradient(W/2,560,8,W/2,560,180);gg.addColorStop(0,'rgba(251,146,60,.85)');gg.addColorStop(1,'transparent');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(W/2,560,180,0,7);ctx.fill();
+ ctx.fillStyle='#160b2e';ctx.beginPath();ctx.arc(W/2,560,58,Math.PI,0);ctx.lineTo(W/2+58,560);ctx.lineTo(W/2-58,560);ctx.fill();
+ ctx.strokeStyle='#f59e0b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(W/2,560,58,Math.PI,0);ctx.stroke();
+ // rising embers
+ for(let i=0;i<90;i++){const ex=(i*149+Math.sin(time*.02+i)*22)%W,ey=H-((time*(.7+(i%5)*.22)+i*83)%620);ctx.fillStyle=`rgba(251,${120+(i%110)},60,${.25+.55*Math.abs(Math.sin(time*.05+i))})`;ctx.beginPath();ctx.arc(ex,ey,1.4+(i%3),0,7);ctx.fill()}
+ ctx.textAlign='center';
+ ctx.font='bold 104px Georgia';ctx.fillStyle='#fbbf24';ctx.shadowColor='#f97316';ctx.shadowBlur=42;ctx.fillText('EMBERDEEP',W/2,238);ctx.shadowBlur=0;
+ ctx.strokeStyle='rgba(120,53,15,.9)';ctx.lineWidth=1.6;ctx.strokeText('EMBERDEEP',W/2,238);
+ ctx.font='italic 28px Georgia';ctx.fillStyle='#ede9fe';ctx.shadowColor='#000';ctx.shadowBlur=8;
+ ctx.fillText('Descend three floors. Loot the dark. Slay Malachar, Keeper of Embers.',W/2,292);ctx.shadowBlur=0;
+ // feature cards
+ const cards=[['🗺️','Procedural floors','fog of war + minimap'],['⚔️','Combo combat','dash, crits & Ember Nova'],['💎','Loot & relics','keys, cloaks, runed blades'],['👑','A real boss','Malachar enrages at half HP']];
+ cards.forEach((c,i)=>{const x=W/2-470+i*240;panel(x,606,224,86);ctx.font='30px serif';ctx.fillText(c[0],x+112,642);ctx.font='bold 16.5px Georgia';ctx.fillStyle='#fde68a';ctx.fillText(c[1],x+112,666);ctx.font='13.5px Georgia';ctx.fillStyle='#c4b5fd';ctx.fillText(c[2],x+112,686)});
+ const pulse=.74+.26*Math.sin(time*.09);ctx.globalAlpha=pulse;ctx.font='bold 36px Georgia';ctx.fillStyle='#fde047';ctx.shadowColor='#f97316';ctx.shadowBlur=18;ctx.fillText('▶  Press ENTER to delve',W/2,356);ctx.shadowBlur=0;ctx.globalAlpha=1;
+ ctx.font='16.5px Georgia';ctx.fillStyle='#ddd6fe';ctx.fillText('WASD move · Mouse aim + click cast · Shift dash · R Ember Nova · Q heal · E mana · F stairs',W/2,392);
+ ctx.font='14.5px Georgia';ctx.fillStyle='#a5b4fc';ctx.fillText('An original one-file dungeon crawler · 5 monster kinds · locked gates · WebAudio sound · no downloads',W/2,748);
 }
 // screenshot staging (?shot=1..4) — real game state, for renders
 const shot=new URLSearchParams(location.search).get('shot');
-if(shot){startGame();
- if(shot==='2'){floor=2;genFloor(2);player.hp=84;player.gold=137;player.potions=4;player.keys=1;player.inv=[ITEMS[2],ITEMS[3],ITEMS[5]];player.weapon='Runed Blade';player.dmg=22;player.cloak='Wardweave Cloak';player.armor=2;
-  monsters.slice(0,7).forEach((m,i)=>{m.x=player.x+120+(i%3)*95;m.y=player.y-110+Math.floor(i/3)*105;m.aggro=true});msg='Floor 2 — the cultists are coming!';msgT=9999}
- if(shot==='3'){floor=3;genFloor(3);player.lv=6;player.hp=151;player.maxhp=180;player.gold=412;player.inv=[ITEMS[2],ITEMS[3],ITEMS[4],ITEMS[5]];player.weapon='Runed Blade';player.dmg=31;
+if(shot){startGame();player.invuln=99999;combo=12;comboT=9999;
+ const arena=()=>{player.x=28*T;player.y=20*T;
+  for(let j=12;j<29;j++)for(let i=18;i<39;i++)grid[j][i]=0;
+  for(let i=18;i<39;i++){grid[12][i]=1;grid[28][i]=1}for(let j=12;j<29;j++){grid[j][18]=1;grid[j][38]=1}
+  decor=decor.filter(d=>Math.hypot(d.x-player.x,d.y-player.y)>430);
+  decor.push({kind:'rug',x:player.x+150,y:player.y,w:560,h:330,hue:floor});
+  for(let q=0;q<7;q++)decor.push({kind:'torch',x:(20+q*2.7)*T,y:13*T-8,ph:q*1.3});
+  decor.push({kind:'crystal',x:player.x-330,y:player.y-190,ph:2},{kind:'crystal',x:player.x+430,y:player.y+180,ph:5},{kind:'mushroom',x:player.x-300,y:player.y+210,ph:1},{kind:'bones',x:player.x+390,y:player.y-220,ph:3});
+  stairs.x=player.x+430;stairs.y=player.y-210;};
+ if(shot==='1'){state='title';combo=0}
+ if(shot==='2'){floor=2;genFloor(2);arena();player.hp=84;player.gold=137;player.potions=4;player.keys=1;player.inv=[ITEMS[2],ITEMS[3],ITEMS[5]];player.weapon='Runed Blade';player.dmg=22;player.cloak='Wardweave Cloak';player.armor=2;
+  monsters.slice(0,7).forEach((m,i)=>{m.x=player.x+120+(i%3)*95;m.y=player.y-110+Math.floor(i/3)*105;m.aggro=true});msg='Floor 2 — the cultists are coming!';msgT=9999;
+  for(let q=0;q<6;q++)shots.push({x:player.x+40+q*46,y:player.y-30+q*9,vx:9.5,vy:.6,r:6,dmg:20,friendly:true,col:'#ffb347',life:70,trail:[{x:player.x+22+q*46,y:player.y-31+q*9},{x:player.x+6+q*46,y:player.y-32+q*9}]});
+  burst(player.x+330,player.y-40,'#ff7a3c',30,4);burst(player.x+180,player.y+90,'#a78bfa',22,3.4);floatText(player.x+330,player.y-96,'38 CRIT!','#fde047');novaRing=9}
+ if(shot==='3'){floor=3;genFloor(3);arena();player.lv=6;player.hp=151;player.maxhp=180;player.gold=412;player.inv=[ITEMS[2],ITEMS[3],ITEMS[4],ITEMS[5]];player.weapon='Runed Blade';player.dmg=31;
   if(boss){boss.x=player.x+330;boss.y=player.y-40;boss.aggro=true;boss.hp=388}
   monsters.slice(0,5).forEach((m,i)=>{m.x=player.x+90+i*72;m.y=player.y+150-(i%2)*70;m.aggro=true});
-  loots.push({x:player.x+70,y:player.y+80,...ITEMS[7],amt:64,bob:0},{x:player.x-80,y:player.y+60,...ITEMS[0],bob:1});msg='MALACHAR, Keeper of Embers, awaits!';msgT=9999}
- if(shot==='4'){player.gold=96;player.inv=[ITEMS[5],ITEMS[4]];loots.push({x:player.x+80,y:player.y+40,...ITEMS[2],bob:0},{x:player.x+130,y:player.y-30,...ITEMS[7],amt:40,bob:1},{x:player.x-90,y:player.y+70,...ITEMS[0],bob:2});
-  monsters.slice(0,4).forEach((m,i)=>{m.x=player.x-160+i*105;m.y=player.y-170;m.aggro=true});msg='Loot! Relics make you stronger.';msgT=9999}
- for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(Math.hypot(i*T+T/2-player.x,j*T+T/2-player.y)<620)seen[j][i]=true;for(let k=0;k<90;k++)update();
+  loots.push({x:player.x+70,y:player.y+80,...ITEMS[7],amt:64,bob:0},{x:player.x-80,y:player.y+60,...ITEMS[0],bob:1});msg='MALACHAR, Keeper of Embers, awaits!';msgT=9999;
+  if(boss){boss.x=player.x+300;boss.y=player.y-70;boss.telegraph=30;boss.enraged=true}
+  for(let q=0;q<14;q++){const aa=q/14*6.283;shots.push({x:player.x+300+Math.cos(aa)*120,y:player.y-70+Math.sin(aa)*120,vx:Math.cos(aa)*4.4,vy:Math.sin(aa)*4.4,r:7,dmg:16,friendly:false,col:'#f87171',life:110,trail:[]})}
+  for(let q=0;q<5;q++)shots.push({x:player.x+50+q*42,y:player.y-18-q*8,vx:9.5,vy:-1.6,r:6,dmg:31,friendly:true,col:'#ffb347',life:70,trail:[{x:player.x+30+q*42,y:player.y-14-q*8}]});
+  burst(player.x+300,player.y-70,'#ef4444',44,5);floatText(player.x+300,player.y-150,'MALACHAR ENRAGES!','#fecaca')}
+ if(shot==='4'){arena();player.gold=96;player.inv=[ITEMS[5],ITEMS[4]];loots.push({x:player.x+80,y:player.y+40,...ITEMS[2],bob:0},{x:player.x+130,y:player.y-30,...ITEMS[7],amt:40,bob:1},{x:player.x-90,y:player.y+70,...ITEMS[0],bob:2});
+  monsters.slice(0,5).forEach((m,i)=>{m.x=player.x-240+i*130;m.y=player.y-215;m.aggro=true});msg='Loot! Relics make you stronger.';msgT=9999;combo=0;
+  burst(player.x+80,player.y+40,'#facc15',30,3.6);burst(player.x-90,player.y+70,'#fb7185',22,3);floatText(player.x+80,player.y-16,'Runed Blade  DMG +4','#facc15');floatText(player.x+150,player.y-70,'+40 gold','#fde047')}
+ for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(Math.hypot(i*T+T/2-player.x,j*T+T/2-player.y)<620)seen[j][i]=true;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=i*T+T/2,cy=j*T+T/2;vis[j][i]=Math.hypot(cx-player.x,cy-player.y)<640&&los(player,{x:cx,y:cy});if(vis[j][i])seen[j][i]=true}
+ for(let k=0;k<4;k++)update();
 }
-function frame(){update();draw();requestAnimationFrame(frame)}frame();
+function frame(){if(shot){time++;draw()}else{update();draw()}requestAnimationFrame(frame)}frame();
 </script></body></html>
