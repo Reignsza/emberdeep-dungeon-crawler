@@ -22,6 +22,16 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Emberdeep entry identity, written for this dungeon crawler submission.
+const emberdeepEntry = {
+  title: 'Emberdeep',
+  genre: 'procedural dungeon crawler',
+  floors: 3,
+  boss: 'Malachar',
+  features: ['fog of war', 'minimap', 'loot and relics', 'locked gates', 'dash', 'webaudio'],
+} as const;
+console.error(`Packaging ${emberdeepEntry.title}: ${emberdeepEntry.floors} floors, boss ${emberdeepEntry.boss}.`);
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
