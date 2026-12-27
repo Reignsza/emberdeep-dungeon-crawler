@@ -28,7 +28,7 @@ const emberdeepEntry = {
   genre: 'procedural dungeon crawler',
   floors: 3,
   boss: 'Malachar',
-  features: ['fog of war', 'minimap', 'loot and relics', 'locked gates', 'dash', 'webaudio'],
+  features: ['fog of war', 'minimap', 'loot and relics', 'locked gates', 'dash', 'ember nova', 'combo combat', 'two-phase boss', 'themed floors', 'webaudio'],
 } as const;
 console.error(`Packaging ${emberdeepEntry.title}: ${emberdeepEntry.floors} floors, boss ${emberdeepEntry.boss}.`);
 
