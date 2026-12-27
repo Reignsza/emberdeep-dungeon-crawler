@@ -8,14 +8,25 @@ An original, complete dungeon crawler in **one HTML file** — no build step, no
 dependencies, no network. Open `game/index.html` in a desktop browser and press
 **ENTER**. It plays fully offline.
 
-![Emberdeep title screen](screenshots/1-emberdeep.jpg)
+![Floor 2 combo combat: elite cultist, labelled monsters and loot, minimap and HUD](screenshots/1-emberdeep.jpg)
 
 Descend three procedurally generated floors — **the Violet Crypt**, **the Teal
 Depths**, **the Crimson Keep** — crack treasure chests, dodge spike traps, hunt
 gold-crowned elites for relics, find the Brass Key for the locked stair gate,
 and slay **Malachar, Keeper of Embers** before he enrages.
 
-![Floor 2: an elite cultist, combo combat and the explored minimap](screenshots/2-emberdeep.jpg)
+![Malachar enrages: dodge the ember ring](screenshots/2-emberdeep.jpg)
+
+## Judge's quick tour (60 seconds)
+
+1. Press **ENTER** — you spawn on floor 1 with the objective tracker on screen.
+2. Click-cast at the nearest monster; **Shift** dashes through it, **R** is Ember Nova.
+3. Crack a glowing **treasure chest**, grab the labelled loot, hunt a gold-crowned **elite**.
+4. Find the **Brass Key**, unlock the stairs (**F**), repeat deeper — floor 3 is **Malachar**:
+   dodge his ember ring, survive the enrage at half HP, and claim the graded victory screen.
+
+Screenshot 1 is real floor-2 combat (hero, five monster kinds, loot, minimap, HUD);
+2 is the boss enrage; 3 is chest/loot/key; 4 is the title screen.
 
 ## Controls
 
@@ -55,7 +66,7 @@ and slay **Malachar, Keeper of Embers** before he enrages.
   screen shake, drifting dungeon embers and WebAudio sound. Every sprite is
   drawn in code; there are no image or audio assets to download.
 
-![Malachar enrages: dodge the ember ring](screenshots/3-emberdeep.jpg)
+![Cracking a chest on floor 1: Brass Key, relic and gold loot](screenshots/3-emberdeep.jpg)
 
 ## Tips for delvers
 
@@ -64,7 +75,7 @@ and slay **Malachar, Keeper of Embers** before he enrages.
 - Wraiths blink to your flank — keep moving and watch for the violet burst.
 - Don't descend under-levelled: elites and chests on floor 1 pay for floor 3.
 
-![Cracking a chest on floor 1](screenshots/4-emberdeep.jpg)
+![Emberdeep title screen](screenshots/4-emberdeep.jpg)
 
 ## Run it
 
@@ -75,7 +86,7 @@ and slay **Malachar, Keeper of Embers** before he enrages.
 
 Screenshots are real renders of the game (`game/index.html?shot=1..4` in
 headless Chrome, staged game state, no mock-ups). The whole game is the single
-file `game/index.html` (~73 KB); `main.ts`/`serve.ts`/`vendor/` are the
+file `game/index.html` (~77 KB); `main.ts`/`serve.ts`/`vendor/` are the
 make.fun kit harness.
 
 ## Make.fun submission notes
