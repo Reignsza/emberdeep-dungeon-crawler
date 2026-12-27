@@ -1,12 +1,18 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Emberdeep — a one-file procedural dungeon crawler (Node 22, standard library only).
+// The game is this directory's game/ folder: a single static game/index.html a desktop
+// browser loads offline (no library, no network, every sprite drawn in code, WebAudio
+// sound). Descend three themed floors (Violet Crypt, Teal Depths, Crimson Keep) through
+// fog of war, crack treasure chests, dodge spike traps, hunt gold-crowned elites for
+// relics, unlock the stair gate with a Brass Key, and slay Malachar, Keeper of Embers —
+// a two-phase boss who telegraphs radial bursts, summons imps, charges and enrages.
+// Five monster kinds each fight differently: imps lunge, rats swarm, cultists hex from
+// range, brutes slam the floor, wraiths blink behind you. Combo combat with dash
+// i-frames, Ember Nova, crits and hitstop; score + run timer grade every run.
+//
+// This program hands the entry in: it copies game/ and screenshots/ from beside this
+// file to /output and writes /output/dossier.json, the summary the judge reads, with
+// the vendored make.fun library. Screenshots (first by name is the cover) are real
+// renders via game/index.html?shot=1..4 in headless Chrome.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -28,7 +34,7 @@ const emberdeepEntry = {
   genre: 'procedural dungeon crawler',
   floors: 3,
   boss: 'Malachar',
-  features: ['fog of war', 'minimap', 'loot and relics', 'locked gates', 'dash', 'ember nova', 'combo combat', 'two-phase boss', 'themed floors', 'webaudio'],
+  features: ['procedural floors', 'fog of war', 'minimap', 'treasure chests', 'spike traps', 'elite monsters', 'loot and relics', 'locked gates', 'dash', 'ember nova', 'combo combat', 'score and timer', 'five monster behaviours', 'two-phase boss', 'themed floors', 'webaudio'],
 } as const;
 console.error(`Packaging ${emberdeepEntry.title}: ${emberdeepEntry.floors} floors, boss ${emberdeepEntry.boss}.`);
 
