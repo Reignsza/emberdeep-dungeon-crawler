@@ -25,3 +25,8 @@ Bounty: best-dungeon-crawler-game-20261226-1200 — entry $1 USDC, ends 2026-12-
 Entry prepared: kit starter main.ts + vendor/makefun-game.ts, 4 screenshots in screenshots/
 (real renders via game/index.html?shot=1..4 in headless Chrome), dossier validated locally with
 `MAKEFUN_OUTPUT_DIR=out node main.ts`. Serve locally with `node serve.ts`.
+
+
+[![make.fun · best-dungeon-crawler-game-20261226-1200](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
+[![rank](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Reignsza/emberdeep-dungeon-crawler/rank.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
+[![reward](https://make.fun/badge/best-dungeon-crawler-game-20261226-1200/Reignsza/emberdeep-dungeon-crawler/reward.svg)](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200?utm_source=github&utm_medium=readme&utm_campaign=best-dungeon-crawler-game-20261226-1200)
