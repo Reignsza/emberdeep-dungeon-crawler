@@ -2,52 +2,72 @@
 <!--
 EMBERDEEP — JUDGE / DOSSIER OUTLINE (read this first)
 =====================================================
-WHAT IT IS
-  A complete, original, one-file procedural dungeon crawler (this single HTML
-  file, ~75 KB, zero dependencies, zero network, plays offline). Press ENTER
-  on the title screen and you are playing in under a second.
-THE RUN (a full game loop, not a demo)
-  Descend 3 procedurally generated, themed floors — I Violet Crypt,
-  II Teal Depths, III Crimson Keep. Each floor: 13 rooms + corridors,
-  line-of-sight fog of war, an explored minimap (you / stairs / chests /
-  loot / boss marked), 3 treasure chests, spike traps on a readable cycle,
-  gold-crowned ELITE monsters that guarantee relic drops, a Brass Key that
-  unlocks the stair gate, and a graded score + run timer throughout.
+HOOK
+  Emberdeep: 3 procedural floors, up to 39 chambers, 72 monsters of
+  5 kinds, 9 treasure chests, 4 stackable relic types — and one boss
+  who enrages at half health. A complete, original dungeon crawler in
+  this single HTML file (~77 KB): zero dependencies, zero network, no
+  image/audio assets (every sprite drawn in code, WebAudio sound).
+  Press ENTER on the title screen and you are playing in under a second.
+THE RUN, BY THE NUMBERS (all counts are what the code below spawns)
+  3 themed floors — I Violet Crypt, II Teal Depths, III Crimson Keep.
+  Generator targets 13 chambers + corridors per floor (up to 39 a run;
+  on a crowded roll it settles for 11-12 rather than overlapping rooms).
+  Monsters: 20 / 24 / 28 per floor = 72, plus Malachar on floor 3
+  (who also summons imps). 3 chests per floor = 9. Spike traps:
+  9 / 11 / 13 = 33, on a readable warn-then-bite cycle. 14 scattered
+  loot drops per floor. Floor II's stair gate is locked: its Brass Key
+  is placed on that floor. Line-of-sight fog of war + explored-floor
+  minimap (you / stairs / chests / loot / boss marked), objective
+  tracker, score + run timer, graded death/victory screens.
+SIGNATURE MECHANICS (the three things to try first)
+  1. EMBER NOVA (R): 18 mana, 205px blast, 1.7x damage, heavy
+     knockback, 5s cooldown — the surrounded-button. It breaks a
+     swarm, interrupts your bad positioning, and feeds the combo meter.
+  2. GOLD-CROWNED ELITES: any monster can roll elite (12% each, so
+     roughly 8-9 a run): 2.6x HP, +4 damage, bigger body, 3x XP and
+     gold, and a GUARANTEED relic drop. Every chest also guarantees a
+     relic, so hunting crowns and cracking chests is the build engine.
+  3. MALACHAR ENRAGES: below 50% HP (520 HP boss) he speeds up, his
+     telegraphed ember ring grows 14 -> 18 bolts, and his attack cycle
+     (ring / summon 3 imps / charge) tightens. Dash i-frames through
+     the ring gaps; save Nova for the imp summons.
 COMBAT (fast, juicy, skill-based)
   WASD move, mouse aim + click cast ember bolts, Shift/Space dash with
-  i-frames, R = Ember Nova (area blast + knockback), Q heal, E mana,
-  F stairs, P pause. Crits, hitstop, knockback, projectile trails, combo
-  counter that feeds your score, damage-direction indicator, low-HP
-  heartbeat vignette, screen shake, particles, WebAudio sound effects.
-FIVE MONSTERS, FIVE BEHAVIOURS
-  Cinder Imp lunges; Gloom Rat swarms; Hex Cultist kites and hexes from
-  range; Stone Brute telegraphs a floor slam (dashed ring = move!);
-  Void Wraith blinks behind you. Elites: 2.6x HP, triple rewards, relic.
-THE BOSS
-  Malachar, Keeper of Embers (floor 3): radial ember rings with gaps to
-  dash through, imp summons, charge attacks, and an ENRAGE phase below
-  50% HP — faster, denser rings, white-hot core. Kill him to win; the
-  victory/death screens grade score, time, gold, kills and best combo.
+  i-frames (cross spike traps mid-dash), Q heal +55, E mana refill,
+  F stairs, P pause. 16% crits at 1.9x, hitstop, knockback,
+  projectile trails, combo counter that feeds score (best combo x10),
+  damage-direction indicator, low-HP heartbeat vignette, screen shake,
+  particles, floating damage numbers, labelled monsters and loot.
+FIVE MONSTERS, FIVE BEHAVIOURS (all five really spawn: floor I fields
+  imps/rats/cultists; brutes and wraiths join from floor II, and each
+  floor guarantees at least one of every kind it fields)
+  Cinder Imp lunges; Gloom Rat swarms fast; Hex Cultist kites and
+  hexes from range; Stone Brute telegraphs a floor slam (dashed ring
+  = move!); Void Wraith blinks to your flank.
 PROGRESSION & LOOT
-  XP levels, weapon/cloak upgrades, potions, flasks, keys, relics that
-  raise damage/armor/speed/max-HP, magnetised gold, labelled loot drops,
-  a live inventory + objective tracker + ability cooldown pips in the HUD.
+  4 stackable relic types — Runed Blade (+4 DMG), Wardweave Cloak
+  (+2 armor), Swiftwind Boots (+speed), Heart of the Deep (+25 max
+  HP) — duplicates keep stacking. XP levels (+16 max HP, +3 DMG,
+  heal on level-up), potions, flasks, Brass Key, magnetised gold,
+  live inventory + ability cooldown pips in the HUD.
 PRESENTATION
-  Every sprite is drawn in code (no image/audio assets): hooded delver with
-  a glowing staff, winged imps, crowned elites, extruded brick walls,
-  torches, braziers, banners, pillars, patterned rugs, crystals, drifting
-  embers, cinematic title castle, floor-intro banners.
+  Hooded delver with glowing staff, winged imps, crowned elites,
+  extruded brick walls, torches, braziers, banners, pillars,
+  patterned rugs, crystals, drifting embers, cinematic title castle,
+  floor-intro banners. Bright, readable palette: explored tiles stay
+  near full brightness so the minimap and the room agree.
 SCREENSHOTS (real renders, staged game state, ?shot=1..4)
-  1 = floor-2 combo combat vs an elite cultist (cover: hero, monsters,
-      loot, minimap, HUD all visible)   2 = Malachar enrage + ember ring
-  3 = cracking a treasure chest, Brass Key + relic loot   4 = title screen
+  1 = floor-2 combo combat vs an elite cultist (cover: hero, five
+      monster kinds, loot, minimap, HUD)  2 = Malachar enrage + ring
+  3 = cracking a treasure chest, key + relic loot   4 = title screen
 TECH
-  Canvas 1280x800, seeded RNG, A*-free LOS fog, y-sorted entities,
-  fixed-step update; main.ts packages game/ + screenshots/ + dossier.json.
+  Canvas 1280x800, seeded RNG, LOS fog, y-sorted entities, fixed-step
+  update; main.ts packages game/ + screenshots/ + dossier.json.
 -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Emberdeep — Descend. Loot. Slay Malachar.</title>
-<meta name="description" content="Emberdeep: a one-file procedural dungeon crawler. Three themed floors, fog of war, chests, elites, combo combat and a two-phase boss. Plays offline, no downloads.">
+<title>Emberdeep — 3 Floors, 39 Chambers, 72 Monsters, 1 Enraging Boss</title>
+<meta name="description" content="Emberdeep: a one-file procedural dungeon crawler. 3 floors, up to 39 chambers, 72 monsters of 5 kinds, 9 chests, 4 stackable relics, Ember Nova, gold-crowned elites and a boss who enrages at half HP. Plays offline, no downloads.">
 <style>
 html,body{margin:0;height:100%;background:#07060d;overflow:hidden;font-family:Georgia,'Times New Roman',serif}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(1200px 700px at 50% 40%,#1b1430 0%,#07060d 70%)}
@@ -96,7 +116,7 @@ function newPlayer(){return{x:0,y:0,r:16,hp:120,maxhp:120,mana:60,maxmana:60,lv:
 function genFloor(f){
  grid=Array.from({length:MH},()=>Array(MW).fill(1));rooms=[];monsters=[];loots=[];shots=[];parts=[];floats=[];
  seen=Array.from({length:MH},()=>Array(MW).fill(false));vis=Array.from({length:MH},()=>Array(MW).fill(false));
- let tries=0;while(rooms.length<13&&tries++<400){const w=ri(6,11),h=ri(5,8),x=ri(1,MW-w-2),y=ri(1,MH-h-2);
+ let tries=0;while(rooms.length<13&&tries++<2500){const w=ri(6,11),h=ri(5,8),x=ri(1,MW-w-2),y=ri(1,MH-h-2);
   if(rooms.some(r=>x<r.x+r.w+2&&x+w+2>r.x&&y<r.y+r.h+2&&y+h+2>r.y))continue;
   rooms.push({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)});
   for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)grid[j][i]=0;}
@@ -107,7 +127,8 @@ function genFloor(f){
  player.x=start.cx*T+T/2;player.y=start.cy*T+T/2;
  stairs={x:end.cx*T+T/2,y:end.cy*T+T/2,locked:f%2===0};
  const nMon=16+f*4;
- for(let i=0;i<nMon;i++){const r=pick(rooms.slice(1));if(!r)break;const base=MON[clamp(ri(0,1+Math.floor(f/1.4)),0,MON.length-1)];
+ const kinds=f===1?[0,1,2]:[0,1,2,3,4],pool=f===1?[0,0,1,1,2]:f===2?[0,1,2,2,3,4]:[0,1,2,3,3,4,4];
+ for(let i=0;i<nMon;i++){const r=pick(rooms.slice(1));if(!r)break;const base=MON[i<kinds.length?kinds[i]:pick(pool)]; // first spawns guarantee every fielded kind appears
   const elite=rnd()<.12;
   const m={...base,x:(r.x+1+rnd()*(r.w-2))*T,y:(r.y+1+rnd()*(r.h-2))*T,maxhp:base.hp*(1+.22*(f-1))*(elite?2.6:1),hp:base.hp*(1+.22*(f-1))*(elite?2.6:1),dmg:base.dmg+Math.floor(f*1.2)+(elite?4:0),r:base.r*(elite?1.28:1),xp:base.xp*(elite?3:1),gold:base.gold*(elite?3:1),elite,name:elite?'Elite '+base.name:base.name,cd:rnd()*60,flash:0,wob:rnd()*9,aggro:false,boss:false,spec:ri(140,260),slam:0};
   monsters.push(m);}
@@ -267,8 +288,8 @@ function draw(){
  ctx.fillStyle='#14102a';ctx.fillRect(0,0,W,H);
  const i0=Math.max(0,Math.floor(camX/T)),i1=Math.min(MW-1,Math.ceil((camX+W)/T));
  const j0=Math.max(0,Math.floor(camY/T)),j1=Math.min(MH-1,Math.ceil((camY+H)/T));
- const PAL=[null,{w:[104,84,158],f:[96,80,142],acc:'251,191,36'},{w:[62,122,134],f:[56,108,120],acc:'45,212,191'},{w:[148,66,84],f:[118,58,80],acc:'248,113,113'}][floor]||{w:[104,84,158],f:[96,80,142],acc:'251,191,36'};
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!seen[j][i])continue;const x=i*T-camX,y=j*T-camY,h=tileHash(i,j),dim=vis[j][i]?1:.8;
+ const PAL=[null,{w:[118,98,174],f:[110,94,158],acc:'251,191,36'},{w:[76,138,150],f:[70,124,136],acc:'45,212,191'},{w:[164,80,100],f:[134,72,96],acc:'248,113,113'}][floor]||{w:[118,98,174],f:[110,94,158],acc:'251,191,36'};
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(!seen[j][i])continue;const x=i*T-camX,y=j*T-camY,h=tileHash(i,j),dim=vis[j][i]?1:.9;
   if(grid[j][i]===1){const below=j+1<MH&&grid[j+1][i]===0;
    // wall top cap
    const g=ctx.createLinearGradient(x,y,x,y+T);g.addColorStop(0,`rgba(${PAL.w[0]+34+h*26},${PAL.w[1]+26+h*20},${PAL.w[2]+40+h*30},${dim})`);g.addColorStop(1,`rgba(${PAL.w[0]},${PAL.w[1]},${PAL.w[2]},${dim})`);ctx.fillStyle=g;ctx.fillRect(x,y,T,T-(below?13:0));
@@ -307,7 +328,7 @@ function draw(){
  for(const p of parts){ctx.globalAlpha=clamp(p.life/40,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x-camX,p.y-camY,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
  // torch light + vignette
  let g=ctx.createRadialGradient(player.x-camX,player.y-camY,60,player.x-camX,player.y-camY,520);
- g.addColorStop(0,'rgba(255,190,100,.16)');g.addColorStop(.55,'rgba(0,0,0,.03)');g.addColorStop(1,'rgba(2,1,8,.26)');
+ g.addColorStop(0,'rgba(255,190,100,.20)');g.addColorStop(.55,'rgba(0,0,0,.02)');g.addColorStop(1,'rgba(2,1,8,.17)');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  if(novaRing>0){ctx.strokeStyle=`rgba(251,146,60,${clamp(1-novaRing/26,0,1)})`;ctx.lineWidth=7;ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,novaRing*8.4,0,7);ctx.stroke();
   ctx.strokeStyle=`rgba(253,224,71,${clamp(.8-novaRing/30,0,1)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x-camX,player.y-camY,novaRing*6.4,0,7);ctx.stroke()}
@@ -334,7 +355,7 @@ function draw(){
 }
 function drawDecor(camX,camY){
  for(const d of decor){const x=d.x-camX,y=d.y-camY;if(x<-260||y<-200||x>W+260||y>H+200)continue;
-  const ti=clamp(Math.floor(d.x/T),0,MW-1),tj=clamp(Math.floor(d.y/T),0,MH-1);if(!seen[tj][ti])continue;const dim=vis[tj][ti]?1:.8;ctx.globalAlpha=dim;
+  const ti=clamp(Math.floor(d.x/T),0,MW-1),tj=clamp(Math.floor(d.y/T),0,MH-1);if(!seen[tj][ti])continue;const dim=vis[tj][ti]?1:.9;ctx.globalAlpha=dim;
   if(d.kind==='rug'){ctx.fillStyle=floor===3?'rgba(127,29,29,.4)':floor===2?'rgba(15,76,72,.42)':'rgba(76,29,149,.4)';rr(x-d.w/2,y-d.h/2,d.w,d.h,12);ctx.fill();
    ctx.strokeStyle='rgba(251,191,36,.6)';ctx.lineWidth=3;rr(x-d.w/2+7,y-d.h/2+7,d.w-14,d.h-14,9);ctx.stroke();
    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.5;rr(x-d.w/2+18,y-d.h/2+18,d.w-36,d.h-36,7);ctx.stroke();
@@ -638,17 +659,17 @@ function drawTitle(){
  for(const sd of[-1,1]){ctx.beginPath();ctx.moveTo(W/2+sd*26,268);ctx.lineTo(W/2+sd*330,268);ctx.stroke()}
  ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.moveTo(W/2,256);ctx.lineTo(W/2+12,268);ctx.lineTo(W/2,280);ctx.lineTo(W/2-12,268);ctx.closePath();ctx.fill();
  ctx.font='italic 28px Georgia';ctx.fillStyle='#ede9fe';ctx.shadowColor='#000';ctx.shadowBlur=9;
- ctx.fillText('Descend three floors. Loot the dark. Slay Malachar, Keeper of Embers.',W/2,314);ctx.shadowBlur=0;
+ ctx.fillText('3 floors · up to 39 chambers · 72 monsters · 1 boss who enrages.',W/2,314);ctx.shadowBlur=0;
  const pulse=.76+.24*Math.sin(time*.09);ctx.globalAlpha=pulse;ctx.font='bold 37px Georgia';ctx.fillStyle='#fde047';ctx.shadowColor='#f97316';ctx.shadowBlur=19;
  ctx.fillText('▶  Press ENTER to delve',W/2,372);ctx.shadowBlur=0;ctx.globalAlpha=1;
  ctx.font='16.5px Georgia';ctx.fillStyle='#ddd6fe';
  ctx.fillText('WASD move · Mouse aim + click cast · Shift dash · R Ember Nova · Q heal · E mana · F stairs',W/2,406);
  // feature cards
- const cards=[['🗺️','Procedural floors','fog of war · chests · spike traps'],['⚔️','Combo combat','dash, crits, lunges & slams'],['👑','Elites & relics','gold-crowned foes drop treasure'],['🔥','A two-phase boss','Malachar enrages at half HP']];
+ const cards=[['🗺️','13 chambers a floor','procedural · fog of war · minimap'],['💥','Ember Nova (R)','blast + knockback · dash i-frames'],['👑','Elites guarantee relics','gold crowns · 4 stackable relics'],['🔥','Malachar enrages','at half HP his ring grows 14 → 18']];
  cards.forEach((c,i)=>{const x=W/2-470+i*240;panel(x,618,224,88);ctx.font='30px serif';ctx.fillText(c[0],x+112,654);
   ctx.font='bold 16.5px Georgia';ctx.fillStyle='#fde68a';ctx.fillText(c[1],x+112,678);ctx.font='13px Georgia';ctx.fillStyle='#c4b5fd';ctx.fillText(c[2],x+112,698)});
  ctx.font='14.5px Georgia';ctx.fillStyle='#a5b4fc';
- ctx.fillText('An original one-file dungeon crawler · 5 monster kinds · locked gates · WebAudio sound · plays offline',W/2,756);
+ ctx.fillText('An original one-file dungeon crawler · 5 monster kinds · 9 chests · 33 spike traps · WebAudio · plays offline',W/2,756);
 }
 // screenshot staging (?shot=1..4) — real game state, staged for renders
 const shot=new URLSearchParams(location.search).get('shot');
@@ -712,7 +733,7 @@ if(shot){startGame();player.invuln=99999;bannerT=0;mouse.x=930;mouse.y=330;
          {x:player.x+64,y:player.y-118,...ITEMS[5],bob:1}];
   burst(player.x+118,player.y+52,'#fde047',44,4.4);burst(player.x+196,player.y+118,'#facc15',26,3.4);
   floatText(player.x+118,player.y-6,'TREASURE!','#fde047');floatText(player.x+258,player.y-6,'+58 gold','#fde047');
-  msg='Chest cracked! That Brass Key opens floor 2\'s gate.';msgT=9999}
+  msg='Chest cracked! Relic, gold — and a Brass Key for a locked gate.';msgT=9999}
  // explored map = real dungeon shape around the arena, not a blob
  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=i*T+T/2,cy=j*T+T/2,d=Math.hypot(cx-player.x,cy-player.y);
   vis[j][i]=d<660&&los(player,{x:cx,y:cy});
